@@ -1,0 +1,55 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: fmt
+        run: terraform fmt -check -recursive
+      - name: validate bootstrap
+        working-directory: bootstrap
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: validate load-bearing-vulnerable-bundle
+        working-directory: scenarios/load-bearing-vulnerable-bundle
+        run: terraform init -backend=false -input=false && terraform validate
+
+  packer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-packer@v3
+      - name: validate golden image (all modes)
+        working-directory: images/contoso-golden
+        run: |
+          packer init .
+          for mode in full deleted surgical; do
+            packer validate -var "bundle_mode=$mode" .
+          done
+
+  bundle-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install grype
+        run: curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
+      - name: full bundle is flagged Critical
+        run: ./scenarios/load-bearing-vulnerable-bundle/scripts/scan-bundle.sh full --ci
+      - name: surgical layout is clean
+        run: ./scenarios/load-bearing-vulnerable-bundle/scripts/scan-bundle.sh surgical --ci
+
+  boot-sim:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: run boot-chain tests (Pester)
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5 -Force -SkipPublisherCheck
+          Invoke-Pester -Path tests -CI

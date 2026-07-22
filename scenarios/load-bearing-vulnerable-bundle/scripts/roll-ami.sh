@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Roll the fleet to a new AMI the way a real image pipeline does it:
+# flip the SSM pointer, start an instance refresh. Terraform is not involved
+# and never notices — the launch template resolves the pointer at launch.
+#
+#   ./roll-ami.sh <ami-id>
+#
+# Point it at the bundle_mode=deleted AMI for the on-camera failure roll,
+# and at bundle_mode=surgical for the fix roll.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+AMI_ID="${1:?usage: ./roll-ami.sh <ami-id>}"
+
+PARAM="$(terraform output -raw ami_parameter_name)"
+ASG="$(terraform output -raw asg_name)"
+
+echo "==> pointing ${PARAM} at ${AMI_ID}"
+aws ssm put-parameter --name "$PARAM" --value "$AMI_ID" --type String --overwrite >/dev/null
+
+echo "==> starting instance refresh on ${ASG}"
+aws autoscaling start-instance-refresh \
+  --auto-scaling-group-name "$ASG" \
+  --preferences '{"MinHealthyPercentage": 50, "InstanceWarmup": 60}' \
+  --query 'InstanceRefreshId' --output text
+
+echo "==> rolling. Watch with:  ./scripts/watch-replace-loop.sh"

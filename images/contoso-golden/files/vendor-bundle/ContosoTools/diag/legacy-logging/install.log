@@ -1,0 +1,5 @@
+2019-11-22 03:14:07Z  Contoso Server Tools 7.4.1099 component install: diag/legacy-logging
+2019-11-22 03:14:07Z  Deploying legacy trace appender (log4net 1.2.10) for pre-7.x collectors
+2019-11-22 03:14:08Z  log4net.dll copied (270336 bytes)
+2019-11-22 03:14:08Z  NOTE: retained for backward compatibility with ContosoTrace 5.x agents
+2019-11-22 03:14:08Z  Component install complete

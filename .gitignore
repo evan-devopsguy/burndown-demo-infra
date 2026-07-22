@@ -1,0 +1,19 @@
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+backend.hcl
+crash.log
+*.tfvars
+
+# packer
+packer_cache/
+packer-manifest.json
+
+# secrets / certs — demo or not, never commit key material
+*.pem
+*.key
+
+# local tooling
+.claude/
+.DS_Store
