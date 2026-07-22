@@ -129,7 +129,8 @@ module "service" {
   instance_type             = var.instance_type
   health_check_grace_period = var.health_check_grace_period
 
-  extra_instance_policy_json = data.aws_iam_policy_document.read_cert.json
+  attach_extra_instance_policy = true
+  extra_instance_policy_json   = data.aws_iam_policy_document.read_cert.json
 
   user_data = templatefile("${path.module}/userdata.ps1.tpl", {
     secret_id = aws_secretsmanager_secret.tls_cert.name

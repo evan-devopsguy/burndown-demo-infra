@@ -58,6 +58,12 @@ variable "service_port" {
   default = 80
 }
 
+variable "attach_extra_instance_policy" {
+  type        = bool
+  default     = false
+  description = "Whether to attach extra_instance_policy_json to the instance role. Separate static flag because the JSON itself is often known only after apply, which count can't depend on."
+}
+
 variable "extra_instance_policy_json" {
   type        = string
   default     = null

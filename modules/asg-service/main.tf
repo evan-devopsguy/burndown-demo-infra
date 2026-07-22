@@ -121,7 +121,7 @@ resource "aws_iam_role_policy_attachment" "ssm" {
 }
 
 resource "aws_iam_role_policy" "extra" {
-  count  = var.extra_instance_policy_json == null ? 0 : 1
+  count  = var.attach_extra_instance_policy ? 1 : 0
   name   = "${var.name}-extra"
   role   = aws_iam_role.instance.id
   policy = var.extra_instance_policy_json
