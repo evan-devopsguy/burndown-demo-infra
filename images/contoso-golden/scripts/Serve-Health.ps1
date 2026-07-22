@@ -47,6 +47,7 @@ try {
         }
 
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
+        $response.ContentType = 'text/plain; charset=utf-8'
         $response.ContentLength64 = $bytes.Length
         $response.OutputStream.Write($bytes, 0, $bytes.Length)
         $response.Close()
