@@ -60,6 +60,10 @@ source "amazon-ebs" "windows" {
   winrm_insecure = true
   user_data_file = "${path.root}/scripts/winrm-userdata.ps1"
 
+  // The sysprep provisioner shuts the instance down itself; Packer must not
+  // race it with its own StopInstances call.
+  disable_stop_instance = true
+
   ami_name        = "burndown-golden-${var.bundle_mode}-${local.timestamp}"
   ami_description = "burndown demo golden image (bundle_mode=${var.bundle_mode})"
 
@@ -74,14 +78,16 @@ source "amazon-ebs" "windows" {
 build {
   sources = ["source.amazon-ebs.windows"]
 
+  // No trailing slash on source → Packer creates <basename> INSIDE destination,
+  // so upload to C:\Windows\Temp (exists) yielding \vendor-bundle and \scripts.
   provisioner "file" {
     source      = "${path.root}/files/vendor-bundle"
-    destination = "C:\\Windows\\Temp\\vendor-bundle"
+    destination = "C:\\Windows\\Temp"
   }
 
   provisioner "file" {
     source      = "${path.root}/scripts"
-    destination = "C:\\Windows\\Temp\\golden-scripts"
+    destination = "C:\\Windows\\Temp"
   }
 
   // AWS CLI v2: Get-ContosoTlsCertificate shells out to it at boot.
@@ -96,15 +102,16 @@ build {
 
   provisioner "powershell" {
     inline = [
-      "& C:\\Windows\\Temp\\golden-scripts\\install-vendor-bundle.ps1 -Mode ${var.bundle_mode} -Source C:\\Windows\\Temp\\vendor-bundle -ScriptSource C:\\Windows\\Temp\\golden-scripts",
+      "& C:\\Windows\\Temp\\scripts\\install-vendor-bundle.ps1 -Mode ${var.bundle_mode} -Source C:\\Windows\\Temp\\vendor-bundle -ScriptSource C:\\Windows\\Temp\\scripts",
     ]
   }
 
   provisioner "powershell" {
     inline = [
-      "Remove-Item -Recurse -Force C:\\Windows\\Temp\\vendor-bundle, C:\\Windows\\Temp\\golden-scripts",
-      "& \"$env:ProgramFiles\\Amazon\\EC2Launch\\ec2launch.exe\" reset --clean",
-      "& \"$env:ProgramFiles\\Amazon\\EC2Launch\\ec2launch.exe\" sysprep --shutdown",
+      "Remove-Item -Recurse -Force C:\\Windows\\Temp\\vendor-bundle, C:\\Windows\\Temp\\scripts",
+      // Documented EC2Launch v2 image-prep command; sysprep owns the shutdown
+      // (disable_stop_instance on the source), Packer waits for stopped.
+      "& \"$env:ProgramFiles\\Amazon\\EC2Launch\\ec2launch.exe\" sysprep --shutdown=true",
     ]
   }
 }
