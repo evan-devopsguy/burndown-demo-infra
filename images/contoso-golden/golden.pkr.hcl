@@ -111,7 +111,9 @@ build {
       "Remove-Item -Recurse -Force C:\\Windows\\Temp\\vendor-bundle, C:\\Windows\\Temp\\scripts",
       // Documented EC2Launch v2 image-prep command; sysprep owns the shutdown
       // (disable_stop_instance on the source), Packer waits for stopped.
-      "& \"$env:ProgramFiles\\Amazon\\EC2Launch\\ec2launch.exe\" sysprep --shutdown=true",
+      // Detached on purpose: run it attached and the shutdown severs WinRM
+      // mid-command, which Packer reads as a failed provisioner.
+      "Start-Process -FilePath \"$env:ProgramFiles\\Amazon\\EC2Launch\\ec2launch.exe\" -ArgumentList 'sysprep','--shutdown=true'",
     ]
   }
 }
