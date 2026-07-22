@@ -27,6 +27,13 @@ fi
 OUT="$(grype "dir:$TARGET" -o table 2>/dev/null)"
 echo "$OUT"
 
+# The table names the package; show WHERE it lives — the "three folders deep"
+# beat. (grype's default table omits file locations.)
+echo
+echo "-- flagged file --------------------------------------------------"
+FLAGGED="$(find "$TARGET" -name 'log4net.dll' | sed "s|^$TARGET/||; s|/|\\\\|g")"
+echo "${FLAGGED:-(none — bundle is clean)}"
+
 if [[ "$CI" == "--ci" ]]; then
   if [[ "$MODE" == "full" ]]; then
     echo "$OUT" | grep -q 'GHSA-2cwj-8chv-9pp9' \
