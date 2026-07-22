@@ -16,7 +16,10 @@ PARAM="$(terraform output -raw ami_parameter_name)"
 ASG="$(terraform output -raw asg_name)"
 
 echo "==> pointing ${PARAM} at ${AMI_ID}"
-aws ssm put-parameter --name "$PARAM" --value "$AMI_ID" --type String --overwrite >/dev/null
+# --data-type must be restated on every overwrite or SSM downgrades the
+# parameter to plain text and launch templates refuse to resolve it.
+aws ssm put-parameter --name "$PARAM" --value "$AMI_ID" --type String \
+  --data-type "aws:ec2:image" --overwrite >/dev/null
 
 echo "==> starting instance refresh on ${ASG}"
 aws autoscaling start-instance-refresh \

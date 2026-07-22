@@ -106,9 +106,11 @@ data "aws_iam_policy_document" "read_cert" {
 # --------------------------------------------------------- the ami pointer --
 
 resource "aws_ssm_parameter" "ami" {
-  name  = "/burndown/${local.name}/ami"
-  type  = "String"
-  value = var.initial_ami_id
+  name = "/burndown/${local.name}/ami"
+  type = "String"
+  # Launch templates only resolve:ssm: parameters declared as AMI pointers.
+  data_type = "aws:ec2:image"
+  value     = var.initial_ami_id
 
   # Rolls flip this pointer out-of-band (scripts/roll-ami.sh); Terraform
   # must not put it back.
