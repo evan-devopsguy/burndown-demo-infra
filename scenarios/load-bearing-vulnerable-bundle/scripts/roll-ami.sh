@@ -21,6 +21,19 @@ echo "==> pointing ${PARAM} at ${AMI_ID}"
 aws ssm put-parameter --name "$PARAM" --value "$AMI_ID" --type String \
   --data-type "aws:ec2:image" --overwrite >/dev/null
 
+# A still-settling refresh from a previous roll blocks the new one — cancel
+# it and wait; the instances it already launched are unaffected.
+ACTIVE="$(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG" \
+  --query 'InstanceRefreshes[?Status==`InProgress`||Status==`Pending`] | length(@)' --output text)"
+if [[ "$ACTIVE" != "0" ]]; then
+  echo "==> cancelling the previous instance refresh"
+  aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG" >/dev/null
+  until [[ "$(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG" \
+    --query 'InstanceRefreshes[?Status==`InProgress`||Status==`Pending`||Status==`Cancelling`] | length(@)' --output text)" == "0" ]]; do
+    sleep 5
+  done
+fi
+
 echo "==> starting instance refresh on ${ASG}"
 aws autoscaling start-instance-refresh \
   --auto-scaling-group-name "$ASG" \
