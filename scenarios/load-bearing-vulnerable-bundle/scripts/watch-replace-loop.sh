@@ -4,6 +4,7 @@
 # unhealthy -> terminate -> launch -> unhealthy, forever — the replace loop.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export AWS_PAGER=""
 
 TG_ARN="$(terraform output -raw target_group_arn)"
 ASG="$(terraform output -raw asg_name)"

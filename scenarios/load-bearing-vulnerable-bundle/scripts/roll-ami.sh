@@ -9,6 +9,7 @@
 # and at bundle_mode=surgical for the fix roll.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export AWS_PAGER=""
 
 AMI_ID="${1:?usage: ./roll-ami.sh <ami-id>}"
 
