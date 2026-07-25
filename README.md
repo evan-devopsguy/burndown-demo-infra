@@ -1,5 +1,19 @@
 # burndown-demo-infra
 
+> **⚠️ Deliberately vulnerable, and it spends real money.** This repo exists to be broken
+> on camera for the [Burndown Security](https://www.youtube.com/@burndownsecurity) YouTube
+> channel about large-scale vulnerability remediation with Claude Code. The golden image
+> ships a known-vulnerable logging DLL **on purpose**, and the boot chain is rigged to fail
+> in a specific way. Do not deploy any of it to an account that matters.
+>
+> `terraform apply` here creates billable AWS resources in **your** account — Windows EC2
+> instances under an Auto Scaling group, an Application Load Balancer, and a Secrets Manager
+> secret. Windows instances are the expensive part, and the ASG will keep replacing them
+> while the scenario is in its failure state. They charge until you `terraform destroy`.
+> Use a throwaway account, and tear it down when you are done.
+>
+> "Contoso" is a fictional company. Certificates are self-signed and generated at apply time.
+
 Terraform/AWS demo environments for the [Burndown Security](https://www.youtube.com/@burndownsecurity) YouTube channel — reproducible infrastructure the episodes are filmed against. Everything here is fictional (Contoso, demo accounts, self-signed certs); it exists so you can rebuild what you see on camera.
 
 **Current scenario: `load-bearing-vulnerable-bundle`** — a scanner flags an old logging DLL inside a vendor tools bundle on a Windows golden image. The bundle looks like installer cruft. Delete it, roll the fleet, and every new instance fails its health check: the boot chain silently depended on one PowerShell module buried in that bundle. "Unused" is a hypothesis, not a fact.
