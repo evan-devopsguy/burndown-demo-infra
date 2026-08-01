@@ -1,0 +1,6 @@
+# Copy to backend.hcl (gitignored) and fill in the bucket from
+# `terraform output state_bucket` in ../../bootstrap.
+bucket       = "burndown-demo-tfstate-XXXXXXXX"
+key          = "scenarios/decommission-inventory.tfstate"
+region       = "us-east-1"
+use_lockfile = true
